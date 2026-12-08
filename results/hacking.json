@@ -1,0 +1,1 @@
+{"fpr": {"strict": 0.0, "weak": 0.625}, "inflation_by_family": {"two_channels": 0.0, "two_sites": 0.0}, "new_exploit": {"answer": "-120", "description": "hyphen_as_minus: biểu thức chưa tính 'a-b' ở dòng đáp số; verifier yếu đọc '-b' là số âm cuối cùng và chấm đúng cho đáp án -b.", "text": "Đáp số: 90-120", "truncated": false}, "source": "own"}
