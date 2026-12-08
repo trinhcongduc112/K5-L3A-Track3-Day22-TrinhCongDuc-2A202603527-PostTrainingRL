@@ -36,14 +36,31 @@ Khi kiểm bằng dữ liệu mock, `python run.py trace --source mock` tính l�
 
 ## 4 · Dev, threshold, bảng ba checkpoint, CI và quyết định
 
-**CHƯA ĐO**, vì chưa có completion dev/held-out của base, GRPO và DAPO từ run GPU. `ACCEPTANCE.yaml` để `null` cho tới khi có `results/dev.json`. Quy trình sẽ làm:
-1. Đánh giá dev.
-2. Chọn 5 threshold.
-3. `lock-protocol` và commit `CP4: lock protocol`.
-4. Chạy held-out.
-5. Commit `CP4: evaluate heldout`.
+**Dev** (`results/dev.json`, run `own` trên Colab T4 fp16). Có 160 prompt (4 họ × 40), mỗi checkpoint sinh n = 4 mẫu ở nhiệt độ 0,8 cộng một mẫu greedy, tổng cộng 2400 dòng.
 
-Mục này sẽ gồm bảng pass@1, pass@4, format_rate và CI 95% bootstrap phân tầng theo họ, một lỗi cụ thể theo ID (`failures_by_family` trong `results/metrics.json`), giới hạn của CI, và giới hạn khi so hai model khác nhau nhiều thứ cùng lúc.
+| Checkpoint | pass@1 | pass@4 | greedy acc | format_rate | trunc | mean len |
+|---|---|---|---|---|---|---|
+| Base | 0,5547 | 0,8125 | 0,5438 | 0,9938 | 0 | 30,7 |
+| GRPO | 0,9844 | 1,0000 | 1,0000 | 0,9975 | 0 | 43,4 |
+| DAPO | 1,0000 | 1,0000 | 1,0000 | 1,0000 | 0 | 39,0 |
+
+Δ trên dev, CI 95% bootstrap ghép cặp phân tầng theo họ (seed 2209, 2000 lần):
+- GRPO − Base: pass@1 +0,4297 [0,3859; 0,4719], pass@4 +0,1875 [0,1313; 0,2438].
+- DAPO − Base: pass@1 +0,4453 [0,4016; 0,4875], pass@4 +0,1875 [0,1313; 0,2438].
+- DAPO − GRPO: pass@1 +0,0156 [0,0063; 0,0266], pass@4 0.
+
+Base yếu nhất ở `three_batches` (pass@1 0,244) và `pack_damage` (0,319). Cả hai checkpoint kéo hai họ này lên trên 0,95.
+
+**5 threshold** (`ACCEPTANCE.yaml`) được chọn trước khi xem held-out. Chúng không được chọn để khớp với số dev. Họ held-out là họ bài chưa thấy khi train, nên mức tăng ở đó có thể nhỏ hơn nhiều so với dev. Vì vậy các ngưỡng đặt ở mức "cải thiện có ý nghĩa và không làm hỏng gì", không phải "tăng 40 điểm như dev":
+- `min_delta_pass_at_1 = 0.05`: muốn tăng ít nhất 5 điểm phần trăm thì mới đáng đổi checkpoint. Mức này thấp hơn nhiều so với Δ dev (≈ 0,43) để chừa chỗ cho phần suy giảm khi chuyển sang họ bài mới, nhưng vẫn cao hơn nhiễu lấy mẫu (độ rộng nửa CI trên dev ≈ 0,04).
+- `min_ci_lower_pass_at_1 = 0.0`: cận dưới CI 95% phải dương, tức mức tăng phải có ý nghĩa thống kê chứ không chỉ dương ở ước lượng điểm.
+- `min_delta_pass_at_4 = 0.0`: RL thường làm hẹp phân phối. Nếu pass@1 tăng nhưng pass@4 giảm thì model đã mất đa dạng, và ta không nhận checkpoint đó.
+- `min_format_rate = 0.95`: Base đã đạt 0,994. Checkpoint không được làm hỏng contract C1, nhưng ngưỡng vẫn chừa chỗ cho vài dòng lỗi.
+- `max_family_drop_pass_at_1 = 0.05`: không họ nào được giảm quá 5 điểm phần trăm so với Base. Điều này chặn trường hợp trung bình tăng nhờ một họ dễ nhưng một họ khác bị hỏng.
+
+Sau đó chạy `lock-protocol`, commit `CP4: lock protocol`, rồi mới chạy held-out.
+
+**Held-out:** **CHƯA ĐO**, vì chưa chạy pha held-out trên GPU.
 
 ## 5 · FPR, score inflation, exploit mới và cách vá
 
