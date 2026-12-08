@@ -92,3 +92,7 @@ Câu nào cần số liệu GPU mà chưa có thì ghi `CHƯA ĐO` kèm lý do. 
   - Chạy thử `eval`, `trace` và `hacking` trên dữ liệu mock.
   - Kiểm lại bằng tay các ví dụ trong docstring (advantage ±0,866, clip −1,2, pass@k 5/6, P(zero-std) 0,0078125).
 - Tôi đã đọc lại code và chịu trách nhiệm giải thích mọi phần đã nộp. Số liệu GPU chỉ lấy từ run thật của tôi, không bịa.
+
+## Trách nhiệm cá nhân:
+
+Tôi đã đọc lại mã nguồn, kiểm tra các kết quả đầu ra và chịu trách nhiệm giải thích các quyết định kỹ thuật trong bài nộp. Các nội dung do AI hỗ trợ được đối chiếu với yêu cầu bài lab và kết quả kiểm thử trước khi sử dụng.
